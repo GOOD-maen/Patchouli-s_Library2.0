@@ -60,4 +60,8 @@ jwt:
 app:
   default:
     avatar: "/uploads/images/avatars/default_avatar.png"
-    background: "/uploads/images/userBackground/default_background.jpg"
+    background: "/uploads/images/userBackground/default_background.jpg"deepseek:
+  # AI 对话用的密钥，只在服务端保存；不要在代码或前端里硬编码
+  api-key: sk-your-key-here
+  base-url: https://api.deepseek.com
+  model: deepseek-chat

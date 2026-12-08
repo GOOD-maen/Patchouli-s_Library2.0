@@ -34,19 +34,17 @@ function ApiSettingsPanel({ config, onSave }: ApiSettingsPanelProps) {
       </div>
 
       <div className="settings-form">
-        {/* API Key */}
+        {/* API Key 已改由服务端持有，前端不再需要填写 */}
         <div className="form-item">
           <label>API Key</label>
-          <input
-            type="password"
-            value={form.apiKey}
-            onChange={e => handleChange('apiKey', e.target.value)}
-            placeholder="sk-xxxxxxxxxxxxxxxx"
-          />
-          <div className="form-hint">在 DeepSeek 控制台获取你的 API Key</div>
+          <div className="form-hint form-hint--notice">
+            密钥由服务端保管，前端不再需要填写，打开即可对话。
+            <br />
+            这样任何人在浏览器里都拿不到 Key，也能避免被当作免费接口滥用。
+          </div>
         </div>
 
-        {/* Base URL */}
+        {/* Base URL 仅作说明，实际由服务端配置 */}
         <div className="form-item">
           <label>Base URL</label>
           <input
@@ -54,8 +52,9 @@ function ApiSettingsPanel({ config, onSave }: ApiSettingsPanelProps) {
             value={form.baseUrl}
             onChange={e => handleChange('baseUrl', e.target.value)}
             placeholder="https://api.deepseek.com"
+            disabled
           />
-          <div className="form-hint">DeepSeek API 的基础地址</div>
+          <div className="form-hint">由服务端配置决定，前端只读</div>
         </div>
 
         {/* 模型选择 */}
