@@ -34,8 +34,21 @@
 - 点赞、评论与嵌套回复
 - 用户中心（主页 / 作品 / 设置 / 头像与背景图）
 - 后台管理（用户封禁、站点清理）
-- Live2D 角色展示
-- AI 对话（DeepSeek API + TTS 语音合成）
+- **内容分区**：文章 / CSS / 视频（后两者规划中，有独立入口与占位页）
+- Live2D 角色展示（点击后按需加载，默认不拉模型）
+- AI 对话（DeepSeek + TTS 语音合成）
+
+## 🔐 安全实践
+
+- **API Key 不下发前端**：DeepSeek 的调用由后端 `/api/chat` 代理，前端代码里没有、也拿不到 Key。
+  早期版本是前端直连，意味着任何打开 F12 的人都能拿走 Key 盗用。
+- **接口限流**：`/api/chat` 按 IP 做滑动窗口限流（10 次/分钟），从 `X-Forwarded-For` 取真实 IP，
+  避免公开接口被当作免费 AI 接口刷。
+- **入参收敛**：最多保留 20 条历史消息、单条限 4000 字、role 走白名单。
+- **上传校验**：文件头魔数校验（不信任扩展名与 `Content-Type`）、默认拒绝 SVG、目录越界检查、
+  临时文件 TTL 定时清理。
+- **密钥管理**：`application.yml` 不进仓库；服务器侧用外部 `config/application.yml` 覆盖 jar 内配置，
+  生产环境建议用环境变量注入。
 
 ## 技术栈
 
@@ -55,6 +68,7 @@
 - Spring Data JPA
 - MySQL
 - Maven
+- JDK 原生 `HttpClient`（调用外部 AI 接口，不额外引入依赖）
 
 ## 项目结构
 
@@ -82,6 +96,7 @@ personal-website/
 │       ├── config/              # 配置类
 │       ├── modules/             # 业务模块
 │       │   ├── admin/           # 后台管理
+│       │   ├── chat/            # AI 对话代理（服务端持有 Key + 限流）
 │       │   ├── comment/         # 评论
 │       │   ├── essay/           # 文章
 │       │   ├── general/         # 通用上传
@@ -117,8 +132,12 @@ cp application.yml.example application.yml
 然后编辑 `application.yml`，填入你自己的：
 - 数据库账号密码
 - 邮箱授权码
-- JWT 密钥
+- JWT 密钥（**至少 32 字节**，HMAC-SHA256 的硬性要求）
 - 天气 API Key
+- DeepSeek API Key（`deepseek.api-key`，用于 AI 对话）
+
+> **不要把 Key 提交到仓库**。`application.yml` 已在 `.gitignore` 中；
+> 生产环境更推荐用环境变量注入，例如启动前 `export DEEPSEEK_API_KEY=sk-xxx`。
 
 ### 3. 启动后端
 
