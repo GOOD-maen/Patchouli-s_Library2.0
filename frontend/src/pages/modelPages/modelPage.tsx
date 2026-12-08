@@ -3,13 +3,12 @@ import './modelPage.css';
 import ChatMessages from './components/chatMessages';
 import ChatInput from './components/chatInput';
 import Live2dStage from './components/live2dStage';
-import LocalModelPanel from './components/localModelPanel';
 import ApiSettingsPanel from './components/apiSettingPanel';
 import { callDeepSeek } from './components/deepseekApi';
 import { generateSpeech } from './utils/edgeTts';
 import Loge from '../components/loge';
 
-type ModelType = 'api' | 'apiSettings' | 'local';
+type ModelType = 'api' | 'apiSettings';
 
 export interface Message {
   id: string;
@@ -80,6 +79,9 @@ function ModelPage() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [live2dModel, setLive2dModel] = useState<any>(null);
+
+  // Live2D 模型约 4.6 MB，默认不加载，用户点击后再挂载，避免拖慢页面首屏
+  const [showLive2d, setShowLive2d] = useState(false);
 
   // ⬇️ 新增：全局音量变量
   const lipSyncVolumeRef = useRef<number>(0);
@@ -255,12 +257,6 @@ function ModelPage() {
         >
           API 设置
         </div>
-        <div
-          className={`sidebar-btn ${activeModel === 'local' ? 'active' : ''}`}
-          onClick={() => setActiveModel('local')}
-        >
-          本地模型
-        </div>
       </div>
 
       <div className="main-content">
@@ -271,7 +267,18 @@ function ModelPage() {
             </div>
             <div className="bottom-area">
               <div className="live2d-area">
-                <Live2dStage onModelReady={setLive2dModel} />
+                {showLive2d ? (
+                  <Live2dStage onModelReady={setLive2dModel} />
+                ) : (
+                  <button
+                    type="button"
+                    className="live2d-placeholder"
+                    onClick={() => setShowLive2d(true)}
+                  >
+                    <span className="live2d-placeholder__title">点击召唤角色</span>
+                    <span className="live2d-placeholder__hint">将加载约 4.6 MB 模型</span>
+                  </button>
+                )}
               </div>
               <div className="input-area">
                 <ChatInput
@@ -288,8 +295,6 @@ function ModelPage() {
         {activeModel === 'apiSettings' && (
           <ApiSettingsPanel config={apiConfig} onSave={handleSaveConfig} />
         )}
-
-        {activeModel === 'local' && <LocalModelPanel />}
       </div>
     </div>
   );

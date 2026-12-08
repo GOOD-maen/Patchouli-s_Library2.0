@@ -1,4 +1,4 @@
-﻿
+
 
 .homeShowPage{
     height: 100%;
@@ -232,4 +232,66 @@
   font-style: normal;
 }
 /* 字体规定(ED) */
+
+/* ===== 分区占位（css / video 尚未开放） ===== */
+.section-placeholder {
+  max-width: 560px;
+  padding: 40px 36px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+
+  .section-placeholder__badge {
+    font-family: 'connectionEnglish', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #cfe0ff;
+    background: rgba(100, 150, 255, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(120, 170, 255, 0.35);
+  }
+
+  .section-placeholder__title {
+    font-size: 20px;
+    color: #ffffff;
+    letter-spacing: 1px;
+  }
+
+  .section-placeholder__desc {
+    font-size: 14px;
+    line-height: 1.8;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .section-placeholder__note {
+    font-size: 12px;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  .section-placeholder__back {
+    margin-top: 8px;
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+  }
+}
 

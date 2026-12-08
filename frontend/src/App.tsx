@@ -5,23 +5,27 @@ import { Outlet } from 'react-router-dom';
 import Loge from './pages/components/loge.tsx'
 import { Search , Bell ,User, Sun ,UserRoundPlus ,KeyRound ,LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuthStore } from './stores/useAuthStore';
 import { getFullImageUrl } from './utils/imageUtils';
 import Toast from './pages/components/Toast.tsx';
 import AppBackground from './pages/components/AppBackground';
+import ScrollToTop from './pages/components/ScrollToTop';
 
 function ChangeShowPageButton({ 
   target, 
   goTo, 
+  active = false,
   shouldTurnBlack = false
 }: { 
   target: string; 
   goTo: () => void; 
+  active?: boolean;
   shouldTurnBlack?: boolean;
 }) {
   return (
     <button 
-      className={`change-showPage-button ${shouldTurnBlack ? 'text-black' : 'text-white'}`}
+      className={`change-showPage-button ${shouldTurnBlack ? 'text-black' : 'text-white'}${active ? ' is-active' : ''}`}
       onClick={goTo}
     >
       {target}
@@ -281,8 +285,15 @@ return(
 
 
 function App() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  // 顶部分区：essay / css / video，状态保存在 URL 查询参数里
+  const currentSection = new URLSearchParams(location.search).get('type') ?? 'essay';
+
   return (
     <div className="all">
+      {/* 路由切换后归顶 */}
+      <ScrollToTop />
       {/* 背景 */}
       <AppBackground />
       {/* 背景(ED) */}
@@ -302,17 +313,20 @@ function App() {
           </div>
           <ChangeShowPageButton 
             target="ESSAY" 
-            goTo={() => {}} 
+            goTo={() => navigate('/?type=essay')} 
+            active={currentSection === 'essay'}
             shouldTurnBlack={false} 
           />
           <ChangeShowPageButton 
             target="VIDEO" 
-            goTo={() => {}} 
+            goTo={() => navigate('/?type=video')} 
+            active={currentSection === 'video'}
             shouldTurnBlack={false} 
           />
           <ChangeShowPageButton 
             target="CSS" 
-            goTo={() => {}} 
+            goTo={() => navigate('/?type=css')} 
+            active={currentSection === 'css'}
             shouldTurnBlack={false} 
           />
           </div>
@@ -330,14 +344,13 @@ function App() {
           {/* 用户卡片按钮(ED)*/}
 
             <div className='w-5'></div>
-          
-          {/* 消息按钮*/}
-            <MessageButton message={() => {}}/>
-          {/* 消息按钮(ED)*/}
 
-          {/* 主题切换按钮*/}
+          {/*
+            消息（通知）与主题切换暂未实现，先隐藏，避免出现点了没反应的按钮。
+            等真正要做通知中心 / 深色主题时再放开。
+            <MessageButton message={() => {}}/>
             <SunnyButton changeTheme={() => {}}/>
-          {/* 主题切换按钮(ED)*/}
+          */}
 
           {/* 前往编辑页按钮*/}
             <GoToManagePageButton goTo={() => {}}/>
@@ -357,14 +370,43 @@ function App() {
         {/* 切换内容Show(ED) */}
         {/* 底部框 */}
         <div className="bottom top_shadow">
-          {/* 底部顶部*/}  
-          <div className='bottom-top'>
-            <div className='loge-box'>
-              <Loge shouldTurnBlack={true} />
+          <div className='footer-inner'>
+
+            <div className='footer-head'>
+              <div className='loge-box'>
+                <Loge shouldTurnBlack={true} />
+              </div>
+              <div className='footer-sign'>晚安要怎么说才有新鲜感？</div>
             </div>
+
+            <div className='footer-grid'>
+              <div className='footer-col'>
+                <div className='footer-col__title'>关于本站</div>
+                <p>Patchouli's Library · 个人全栈作品</p>
+                <p>React 19 + TypeScript / Spring Boot 3.1</p>
+                <p>MySQL 8 · Nginx · 阿里云 ECS</p>
+              </div>
+
+              <div className='footer-col'>
+                <div className='footer-col__title'>找到我</div>
+                <p><a href="mailto:3504812013@qq.com">3504812013@qq.com</a></p>
+                <p><a href="https://github.com/GOOD-maen" target="_blank" rel="noreferrer">github.com/GOOD-maen</a></p>
+                <p>江苏大学 · 智能科学与技术</p>
+              </div>
+
+              <div className='footer-col'>
+                <div className='footer-col__title'>本站</div>
+                <p>2026.03 建站 · 持续更新中</p>
+                <p>体验账号：demo / demo123</p>
+                <p>文章 / CSS / 视频 三类内容</p>
+              </div>
+            </div>
+
+            <div className='footer-copy'>
+              © 2026 高硕 · Patchouli's Library · 保留所有权利
+            </div>
+
           </div>
-          {/* 底部顶部(ED)*/}  
-        
         </div>
         {/* 底部框(ED) */}
       </div>

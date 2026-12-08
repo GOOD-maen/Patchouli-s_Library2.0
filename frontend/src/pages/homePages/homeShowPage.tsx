@@ -5,7 +5,21 @@ import PostCard from '../components/postCard';
 import { useEffect, useState } from 'react';
 import { getFullImageUrl } from '../../utils/imageUtils';
 import { BASE_URL } from '../../utils/request';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+
+// 三个分区的文案：essay 有内容，css / video 尚未开放
+const SECTION_META: Record<string, { title: string; desc: string; note: string }> = {
+  css: {
+    title: 'CSS 样式分享 · 建设中',
+    desc: '这里会收录可复用的 CSS 组件：按钮、卡片、加载动画、布局片段。',
+    note: '每个组件都能在页面右侧实时预览源码效果，计划 2027 年初开放。',
+  },
+  video: {
+    title: '视频收藏 · 建设中',
+    desc: '这里会收录值得反复看的视频：技术演讲、动画解析、设计参考。',
+    note: '以「外链 + 封面 + 一句话推荐理由」的形式呈现，不托管视频文件。',
+  },
+};
 
 
 // 后端返回的文章结构（包含作者对象）
@@ -56,6 +70,8 @@ function BlankFillingLayer() {
 
 function homeShowPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const section = searchParams.get('type') ?? 'essay';
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -72,6 +88,11 @@ function homeShowPage() {
   };
 
   useEffect(() => {
+    // css / video 分区还没做，不请求文章接口
+    if (section !== 'essay') {
+      setLoading(false);
+      return;
+    }
     const fetchEssays = async () => {
       setLoading(true);
       try {
@@ -87,9 +108,30 @@ function homeShowPage() {
       }
     };
     fetchEssays();
-  }, []);
+  }, [section]);
 
   const renderContent = () => {
+    // 非 essay 分区：显示各自的「建设中」空状态
+    if (section !== 'essay') {
+      const meta = SECTION_META[section];
+      return (
+        <div className="status-message empty">
+          <div className="section-placeholder">
+            <div className="section-placeholder__badge">{section.toUpperCase()}</div>
+            <div className="section-placeholder__title">{meta?.title ?? '建设中'}</div>
+            <div className="section-placeholder__desc">{meta?.desc}</div>
+            <div className="section-placeholder__note">{meta?.note}</div>
+            <button
+              type="button"
+              className="section-placeholder__back"
+              onClick={() => navigate('/?type=essay')}
+            >
+              去看文章 →
+            </button>
+          </div>
+        </div>
+      );
+    }
     if (loading) {
       return  <div className="status-message loading">   
       <div className="loading-word">                   

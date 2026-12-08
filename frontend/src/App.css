@@ -82,6 +82,16 @@
   text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
 }
 
+/* 当前所在分区：常驻下划线 + 高亮 */
+.change-showPage-button.is-active{
+  color:#dbe9ff;
+  text-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+}
+.change-showPage-button.is-active::before{
+  top: 0;
+  height: 12px;
+}
+
 .change-showPage-button::before{
   content: '';
   position: absolute;
@@ -525,3 +535,133 @@ box-shadow: -2px 2px 2px 1px rgba(26, 26, 26, 0.6);
   font-style: normal;
 }
 /* 字体规定(ED) */
+
+/* ---- footer info (appended) ---- */
+.bottom .bottom-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 32px;
+}
+.footer-sign {
+  font-family: 'squareChinese', sans-serif;
+  font-size: 14px;
+  color: #8a94a6;
+  letter-spacing: 1px;
+}
+.footer-grid {
+  display: flex;
+  gap: 40px;
+  padding: 18px 32px 0;
+}
+.footer-col {
+  flex: 1;
+  min-width: 0;
+  color: #5b6472;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.footer-col__title {
+  font-family: 'squareChinese', sans-serif;
+  font-size: 14px;
+  color: #222222;
+  letter-spacing: 2px;
+  margin-bottom: 4px;
+}
+.footer-col p {
+  margin: 0;
+}
+/* ================= footer v2 ================= */
+/* 1) 让页脚不再固定 200px，内容多了自己长高 */
+.bottom {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f5f9 100%);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+/* 2) 内容居中，避免超宽屏上文字拉到两端 */
+.footer-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 32px 22px;
+}
+
+/* 3) 顶部一行：logo 左，签名右，下方一条分隔线 */
+.footer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.footer-head .loge-box {
+  width: 320px;
+  height: 50px;
+  margin-left: 0;
+}
+
+/* 4) 三栏信息 */
+.footer-grid {
+  display: flex;
+  gap: 48px;
+  padding: 0;
+}
+.footer-col {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.95;
+  color: #5b6472;
+}
+.footer-col__title {
+  font-family: 'squareChinese', sans-serif;
+  font-size: 14px;
+  color: #1f2d3d;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+}
+.footer-col p {
+  margin: 0;
+}
+.footer-col a {
+  color: #3b6fd4;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+.footer-col a:hover {
+  color: #2a55a8;
+  text-decoration: underline;
+}
+
+/* 5) 版权：独立一条，与上面分隔 */
+.footer-copy {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #98a2b3;
+}
+
+/* 6) 窄屏堆叠 */
+@media (max-width: 900px) {
+  .footer-grid {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .footer-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+/* 7) 顶栏 60px 已占一屏，内容区补足剩余高度，避免"必须多滚一屏才见页脚" */
+.ChangeContent {
+  min-height: calc(100vh - 60px);
+}
