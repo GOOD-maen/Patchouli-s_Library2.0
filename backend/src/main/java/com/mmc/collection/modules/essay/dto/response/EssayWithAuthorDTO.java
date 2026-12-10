@@ -15,6 +15,10 @@ public class EssayWithAuthorDTO {
     private LocalDateTime updatedAt;
     private Integer views;
     private Integer likes;
+    /** 当前登录用户是否已点赞；未登录或未点赞为 false */
+    private Boolean liked;
+    /** 该文章的评论总数（列表页展示用） */
+    private Long commentCount;
     private String status;
     private AuthorInfo author;
 

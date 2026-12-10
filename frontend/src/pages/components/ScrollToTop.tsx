@@ -10,6 +10,7 @@ import { useLocation } from 'react-router-dom';
  *   所以这里把常见容器一起重置，避免"换了页面但还停在半中间"。
  */
 const SCROLL_CONTAINERS = [
+  '.content',        // 真正的滚动容器（.all 锁死 100vh，由它内部滚动）
   '.content-part',
   '.chat-area',
   '.main-content',

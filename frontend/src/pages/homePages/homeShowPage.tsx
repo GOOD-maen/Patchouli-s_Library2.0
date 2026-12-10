@@ -5,7 +5,10 @@ import PostCard from '../components/postCard';
 import { useEffect, useState } from 'react';
 import { getFullImageUrl } from '../../utils/imageUtils';
 import { BASE_URL } from '../../utils/request';
+import { authFetch } from '../../utils/request';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuthStore } from '../../stores/useAuthStore';
+import { showToast } from '../components/Toast';
 
 // 三个分区的文案：essay 有内容，css / video 尚未开放
 const SECTION_META: Record<string, { title: string; desc: string; note: string }> = {
@@ -33,6 +36,10 @@ interface Essay {
   updatedAt: string;
   views: number;
   likes: number;
+  /** 当前登录用户是否已点赞 */
+  liked?: boolean;
+  /** 评论总数 */
+  commentCount?: number;
   author: {
     id: number;
     username: string;
@@ -75,6 +82,70 @@ function homeShowPage() {
   const [essays, setEssays] = useState<Essay[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const token = useAuthStore((state) => state.accessToken);
+
+  /** 点赞：先本地乐观更新，失败再回滚；未登录引导去登录 */
+  const handleLike = async (essay: Essay) => {
+    if (!token) {
+      showToast('登录后才能点赞哦~', '(・_・;)');
+      navigate('/auth/login');
+      return;
+    }
+
+    const nextLiked = !essay.liked;
+    const nextLikes = Math.max(0, (essay.likes ?? 0) + (nextLiked ? 1 : -1));
+
+    setEssays((prev) =>
+      prev.map((item) =>
+        item.id === essay.id ? { ...item, liked: nextLiked, likes: nextLikes } : item
+      )
+    );
+
+    try {
+      // 用统一的 authFetch：自动带 token；401 时静默刷新；刷新失败会清状态并跳登录
+      const res = await authFetch(`/api/essay/${essay.id}/like`, { method: 'POST' });
+      if (!res.ok) throw new Error('点赞失败');
+      const data = await res.json();
+      // 以服务端返回为准，防止并发或计数漂移
+      setEssays((prev) =>
+        prev.map((item) =>
+          item.id === essay.id
+            ? { ...item, liked: data.liked ?? nextLiked, likes: data.likes ?? nextLikes }
+            : item
+        )
+      );
+    } catch (err: any) {
+      setEssays((prev) =>
+        prev.map((item) =>
+          item.id === essay.id ? { ...item, liked: essay.liked, likes: essay.likes } : item
+        )
+      );
+      // authFetch 在登录彻底失效时会抛「登录已过期，请重新登录」，原样提示用户
+      const message = err?.message?.includes('登录')
+        ? '登录已过期，请重新登录'
+        : '点赞失败，请稍后再试';
+      showToast(message, '(・_・;)');
+    }
+  };
+
+  /** 评论：进详情页并滚到评论区（详情页会处理 #comments 锚点） */
+  const handleComment = (essay: Essay) => {
+    navigate(`/essay/${essay.id}#comments`);
+  };
+
+  /** 分享：复制文章链接 */
+  const handleShare = async (essay: Essay) => {
+    const url = `${window.location.origin}/essay/${essay.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('链接已复制', '🔗');
+    } catch {
+      showToast('复制失败，请手动复制地址栏', '(・_・;)');
+    }
+  };
+
+  /** 收藏 / 关注：后端尚未实现，先给明确提示，避免成为死按钮 */
+  const notReady = (name: string) => showToast(`${name}功能开发中，敬请期待`, '🚧');
 
   // 从 Markdown 正文中提取图片链接
   const extractImages = (markdown: string): string[] => {
@@ -169,8 +240,15 @@ function homeShowPage() {
               summary={essay.summary || '暂无简介'}
               coverUrl={essay.coverUrl ? getFullImageUrl(essay.coverUrl) : undefined}
               images={images.map(img => getFullImageUrl(img))}
+              likes={essay.likes ?? 0}
+              liked={essay.liked ?? false}
+              commentCount={essay.commentCount ?? 0}
               onDetailClick={() => navigate(`/essay/${essay.id}`)}
-              onFollow={() => console.log('关注', essay.author?.id)}
+              onLike={() => handleLike(essay)}
+              onComment={() => handleComment(essay)}
+              onShare={() => handleShare(essay)}
+              onCollect={() => notReady('收藏')}
+              onFollow={() => notReady('关注')}
             />
           );
         })}

@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -32,4 +33,14 @@ public interface CommentDAO extends JpaRepository<CommentDO, Long> {
 
     // 删除某个评论及其所有子评论（级联删除，需要递归，可以用 @Query 或 service 层处理）
     // 简单起见，在 service 层通过递归删除
+
+    /**
+     * 批量统计多个目标的评论数，用于列表页。
+     * 返回 [targetId, count] 的数组列表，避免逐篇文章查一次（N+1）。
+     */
+    @Query("SELECT c.targetId, COUNT(c) FROM CommentDO c " +
+           "WHERE c.targetType = :targetType AND c.targetId IN :targetIds " +
+           "GROUP BY c.targetId")
+    List<Object[]> countByTargetTypeAndTargetIdIn(@Param("targetType") String targetType,
+                                                  @Param("targetIds") Collection<String> targetIds);
 }

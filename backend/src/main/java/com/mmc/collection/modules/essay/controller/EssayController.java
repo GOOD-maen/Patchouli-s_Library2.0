@@ -2,9 +2,12 @@ package com.mmc.collection.modules.essay.controller;
 
 import com.mmc.collection.common.storage.FileStorageService;
 import com.mmc.collection.common.storage.StorageScope;
+import com.mmc.collection.modules.comment.dao.CommentDAO;
+import com.mmc.collection.modules.essay.dao.association.UserEssayLikeDAO;
 import com.mmc.collection.modules.essay.dto.response.EssayWithAuthorDTO;
 import com.mmc.collection.modules.essay.entity.EssayDO;
 import com.mmc.collection.modules.essay.entity.association.UserEssayDO;
+import com.mmc.collection.modules.essay.entity.association.UserEssayLikeDO;
 import com.mmc.collection.modules.essay.service.EssayService;
 import com.mmc.collection.modules.essay.service.association.UserEssayService;
 import com.mmc.collection.modules.user.dao.UserDAO;
@@ -20,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -33,18 +37,46 @@ public class EssayController {
     private final UserDAO userDAO;
     private final UserEssayService userEssayService;
     private final FileStorageService fileStorageService;
+    private final UserEssayLikeDAO userEssayLikeDAO;
+    private final CommentDAO commentDAO;
 
     /**
      * 获取所有文章
+     *
+     * 列表页需要两个额外信息：当前用户是否已点赞、评论数。
+     * 这里用「批量查询」而不是在 map 里逐条查，否则 20 篇文章会变成 40 次查询（N+1）。
      */
     @GetMapping
     public List<EssayWithAuthorDTO> getAllEssay() {
-        List<EssayDO> essays = essayService.getAllEssay();
-        return essays.stream()
+        List<EssayDO> essays = essayService.getAllEssay().stream()
                 .filter(essay -> "published".equals(essay.getStatus()))
+                .collect(Collectors.toList());
+
+        List<String> essayIds = essays.stream().map(EssayDO::getId).collect(Collectors.toList());
+
+        // 当前登录用户（未登录为 null，此时全部 liked=false）
+        Long currentUserId = currentUserIdOrNull();
+
+        Set<String> likedIds = (currentUserId == null || essayIds.isEmpty())
+                ? Set.of()
+                : userEssayLikeDAO.findByUserIdAndEssayIdIn(currentUserId, essayIds).stream()
+                    .map(UserEssayLikeDO::getEssayId)
+                    .collect(Collectors.toSet());
+
+        Map<String, Long> commentCounts = essayIds.isEmpty()
+                ? Map.of()
+                : commentDAO.countByTargetTypeAndTargetIdIn("essay", essayIds).stream()
+                    .collect(Collectors.toMap(
+                            row -> String.valueOf(row[0]),
+                            row -> ((Number) row[1]).longValue()));
+
+        return essays.stream()
                 .map(essay -> {
                     EssayWithAuthorDTO dto = new EssayWithAuthorDTO();
                     BeanUtils.copyProperties(essay, dto);
+                    dto.setLiked(likedIds.contains(essay.getId()));
+                    dto.setCommentCount(commentCounts.getOrDefault(essay.getId(), 0L));
+
                     Optional<UserEssayDO> authorAssoc = userEssayService.findAuthorByEssayId(essay.getId());
                     if (authorAssoc.isPresent()) {
                         UserDO author = authorAssoc.get().getUser();
@@ -57,6 +89,25 @@ public class EssayController {
                     return dto;
                 })
                 .collect(Collectors.toList());
+    }
+
+    /** 从 SecurityContext 取当前用户 id；未登录或解析失败返回 null */
+    private Long currentUserIdOrNull() {
+        try {
+            var authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null) {
+                return null;
+            }
+            Object principal = authentication.getPrincipal();
+            if (principal == null || "anonymousUser".equals(principal)) {
+                return null;
+            }
+            return userDAO.findByUuid(String.valueOf(principal))
+                    .map(UserDO::getId)
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**
