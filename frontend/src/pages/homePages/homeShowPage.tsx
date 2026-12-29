@@ -2,10 +2,12 @@ import './homeShowPage.css';
 import { motion } from 'framer-motion';
 import Calendar from '../components/calendar';
 import PostCard from '../components/postCard';
-import { useEffect, useState } from 'react';
+import StatusPanel from '../components/StatusPanel';
 import { getFullImageUrl } from '../../utils/imageUtils';
 import { BASE_URL } from '../../utils/request';
 import { authFetch } from '../../utils/request';
+import { HttpError } from '../../utils/requestError';
+import { useRequest } from '../../hooks/useRequest';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { showToast } from '../components/Toast';
@@ -79,10 +81,19 @@ function homeShowPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const section = searchParams.get('type') ?? 'essay';
-  const [essays, setEssays] = useState<Essay[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const token = useAuthStore((state) => state.accessToken);
+
+  // 状态机：loading / success / error 由 useRequest 统一管理；空数据由 success + length 推出
+  const { status, data, error, retry, setData } = useRequest<Essay[]>(
+    async (signal) => {
+      const res = await fetch(`${BASE_URL}/api/essay`, { signal });
+      if (!res.ok) throw new HttpError(res.status, '获取文章列表失败');
+      return res.json();
+    },
+    [section],
+    { enabled: section === 'essay' }
+  );
+  const essays = data ?? [];
 
   /** 点赞：先本地乐观更新，失败再回滚；未登录引导去登录 */
   const handleLike = async (essay: Essay) => {
@@ -95,8 +106,8 @@ function homeShowPage() {
     const nextLiked = !essay.liked;
     const nextLikes = Math.max(0, (essay.likes ?? 0) + (nextLiked ? 1 : -1));
 
-    setEssays((prev) =>
-      prev.map((item) =>
+    setData((prev) =>
+      (prev ?? []).map((item) =>
         item.id === essay.id ? { ...item, liked: nextLiked, likes: nextLikes } : item
       )
     );
@@ -107,16 +118,16 @@ function homeShowPage() {
       if (!res.ok) throw new Error('点赞失败');
       const data = await res.json();
       // 以服务端返回为准，防止并发或计数漂移
-      setEssays((prev) =>
-        prev.map((item) =>
+      setData((prev) =>
+        (prev ?? []).map((item) =>
           item.id === essay.id
             ? { ...item, liked: data.liked ?? nextLiked, likes: data.likes ?? nextLikes }
             : item
         )
       );
     } catch (err: any) {
-      setEssays((prev) =>
-        prev.map((item) =>
+      setData((prev) =>
+        (prev ?? []).map((item) =>
           item.id === essay.id ? { ...item, liked: essay.liked, likes: essay.likes } : item
         )
       );
@@ -158,29 +169,6 @@ function homeShowPage() {
     return urls;
   };
 
-  useEffect(() => {
-    // css / video 分区还没做，不请求文章接口
-    if (section !== 'essay') {
-      setLoading(false);
-      return;
-    }
-    const fetchEssays = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`${BASE_URL}/api/essay`);
-        if (!res.ok) throw new Error('获取文章列表失败');
-        const data: Essay[] = await res.json();
-        setEssays(data);
-      } catch (err: any) {
-        console.error(err);
-        setError(err.message || '加载失败');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEssays();
-  }, [section]);
-
   const renderContent = () => {
     // 非 essay 分区：显示各自的「建设中」空状态
     if (section !== 'essay') {
@@ -203,27 +191,20 @@ function homeShowPage() {
         </div>
       );
     }
-    if (loading) {
-      return  <div className="status-message loading">   
-      <div className="loading-word">                   
-        <div className='word'>不要心急，也就是说...</div>
-        <div className='word'>正在加载呢。</div>
-      </div>
-    </div>;
+    if (status === 'loading') {
+      return <StatusPanel variant="loading" />;
     }
-    if (error) {
-      return <div className="status-message">{error}</div>;
-    }
-    if (essays.length === 0) {
+    if (status === 'error') {
       return (
-        <div className="status-message empty">
-          <div className="empty-word">
-            <div className='word'>没有意义的,也就是说...</div>
-            <div className='word'>这里什么都没有哦。</div>
-          </div>
-          
-        </div>
+        <StatusPanel
+          variant="error"
+          message={error?.message || '加载失败，请稍后再试'}
+          onRetry={retry}
+        />
       );
+    }
+    if (status === 'success' && essays.length === 0) {
+      return <StatusPanel variant="empty" />;
     }
     return (
       <div className="content-part" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px', overflowY: 'auto'}}>

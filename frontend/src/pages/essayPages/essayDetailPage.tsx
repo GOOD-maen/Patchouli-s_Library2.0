@@ -8,6 +8,9 @@ import { Calendar, Eye, Heart,  Star, BookOpen, ThumbsUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { showToast } from '../components/Toast';
+import StatusPanel from '../components/StatusPanel';
+import { useRequest } from '../../hooks/useRequest';
+import { HttpError } from '../../utils/requestError';
 import './essayDetailPage.css';
 
 const transformAssetUrl = (url: string) =>
@@ -44,18 +47,48 @@ function EssayDetailPage() {
   const currentUserId = currentUser?.id;
   const currentUserAvatar = currentUser?.avatar;
 
-  const [essay, setEssay] = useState<EssayDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [authorInfo, setAuthorInfo] = useState<any>(null);
-
 
   const [viewsCount, setViewsCount] = useState(0);
   const [likesCount, setLikesCount] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
 
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [loadingComments, setLoadingComments] = useState(false);
+  // 文章主体：loading / error / success 由 useRequest 统一管理
+  const {
+    status: essayStatus,
+    data: essay,
+    error: essayError,
+    retry: retryEssay,
+  } = useRequest<EssayDetail>(
+    async (signal) => {
+      const res = await fetch(`${BASE_URL}/api/essay/${id}`, { signal });
+      if (!res.ok) throw new HttpError(res.status, '获取文章失败');
+      return res.json();
+    },
+    [id],
+    { enabled: !!id }
+  );
+
+  // 评论：独立状态机；文章加载完成、essay.id 有了才发请求
+  const {
+    status: commentsStatus,
+    data: commentsData,
+    error: commentsError,
+    retry: retryComments,
+  } = useRequest<Comment[]>(
+    async (signal) => {
+      const res = await fetch(
+        `${BASE_URL}/api/comments?targetType=essay&targetId=${essay?.id}`,
+        { signal }
+      );
+      if (!res.ok) throw new HttpError(res.status, '加载评论失败');
+      return res.json();
+    },
+    [essay?.id],
+    { enabled: !!essay?.id }
+  );
+  const comments = commentsData ?? [];
+
   const [replyTo, setReplyTo] = useState<{ id: number; username: string } | null>(null);
   const [commentContent, setCommentContent] = useState('');
   const [isFocused, setIsFocused] = useState(false);
@@ -119,52 +152,35 @@ function EssayDetailPage() {
     }
   };
 
+  // 文章数据到了之后，用接口值初始化浏览/点赞数
   useEffect(() => {
-    if (!id) return;
-    const fetchEssay = async () => {
-      setLoading(true);
-      try {
-        const res = await fetch(`${BASE_URL}/api/essay/${id}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        setEssay(data);
-        setViewsCount(data.views);
-        setLikesCount(data.likes);
-        if (data.authorId) {
-          const authorRes = await fetch(`${BASE_URL}/api/user/${data.authorId}`);
-          if (authorRes.ok) {
-            const authorData = await authorRes.json();
-            setAuthorInfo(authorData);
-          }
-        }
-        await fetchLikeStatus();
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEssay();
-  }, [id]);
-
-  const fetchComments = async () => {
     if (!essay) return;
-    setLoadingComments(true);
-    try {
-      const res = await fetch(`${BASE_URL}/api/comments?targetType=essay&targetId=${essay.id}`);
-      if (!res.ok) throw new Error('加载评论失败');
-      const data = await res.json();
-      setComments(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoadingComments(false);
-    }
-  };
-
-  useEffect(() => {
-    if (essay) fetchComments();
+    setViewsCount(essay.views);
+    setLikesCount(essay.likes);
   }, [essay]);
+
+  // 作者信息：失败不影响正文（沿用原来的「佚名」兜底）
+  useEffect(() => {
+    if (!essay?.authorId) return;
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const res = await fetch(`${BASE_URL}/api/user/${essay.authorId}`, {
+          signal: controller.signal,
+        });
+        if (res.ok) setAuthorInfo(await res.json());
+      } catch (err) {
+        if ((err as any)?.name !== 'AbortError') console.error('获取作者信息失败', err);
+      }
+    })();
+    return () => controller.abort();
+  }, [essay?.authorId]);
+
+  // 点赞状态依赖登录态：拿到文章 id 后查一次，登录 / 退出后重新查
+  useEffect(() => {
+    if (essay?.id) fetchLikeStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [essay?.id, token]);
 
   const publishComment = async () => {
     const content = commentContent.trim();
@@ -189,7 +205,7 @@ function EssayDetailPage() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error('发布失败');
-      await fetchComments();
+      retryComments();
       setCommentContent('');
       setReplyTo(null);
       setIsFocused(false);
@@ -208,7 +224,7 @@ function EssayDetailPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error('删除失败');
-      await fetchComments();
+      retryComments();
     } catch (err) {
       console.error(err);
       alert('删除失败');
@@ -306,9 +322,31 @@ function EssayDetailPage() {
     adjustTextareaHeight();
   }, [commentContent]);
 
-  if (loading) return <div className="essay-detail-loading">加载中...</div>;
-  if (error) return <div className="essay-detail-error">加载失败: {error}</div>;
-  if (!essay) return <div className="essay-detail-notfound">文章不存在</div>;
+  if (essayStatus === 'loading') {
+    return (
+      <div className="essay-detail-state">
+        <StatusPanel variant="loading" />
+      </div>
+    );
+  }
+  if (essayStatus === 'error') {
+    return (
+      <div className="essay-detail-state">
+        <StatusPanel
+          variant="error"
+          message={essayError?.message || '文章加载失败，请稍后再试'}
+          onRetry={retryEssay}
+        />
+      </div>
+    );
+  }
+  if (!essay) {
+    return (
+      <div className="essay-detail-state">
+        <StatusPanel variant="error" message="文章不存在或已被删除" />
+      </div>
+    );
+  }
 
   return (
     <div className="essay-detail-container">
@@ -457,11 +495,20 @@ function EssayDetailPage() {
   )}
 </div>
               <div className="comments-list">
-                {loadingComments && <div className="loading-comments">加载评论中...</div>}
-                {!loadingComments && commentTree.length === 0 && (
+                {(commentsStatus === 'idle' || commentsStatus === 'loading') && (
+                  <StatusPanel variant="loading" />
+                )}
+                {commentsStatus === 'error' && (
+                  <StatusPanel
+                    variant="error"
+                    message={commentsError?.message || '评论加载失败'}
+                    onRetry={retryComments}
+                  />
+                )}
+                {commentsStatus === 'success' && commentTree.length === 0 && (
                   <div className="no-comments">暂无评论，来抢沙发吧~</div>
                 )}
-                {commentTree.map(top => (
+                {commentsStatus === 'success' && commentTree.map(top => (
                   <div key={top.id} className="comment-item">
                     <div className="comment-avatar">
                       <img src={getFullImageUrl(top.userAvatar) || '/default-avatar.png'} alt="avatar" />
@@ -539,7 +586,7 @@ function EssayDetailPage() {
                   </div>
                 ))}
               </div>
-              {!loadingComments && commentTree.length > 0 && (
+              {commentsStatus === 'success' && commentTree.length > 0 && (
                 <div className="button-text">
                   再怎么翻也没有了哦
                 </div>

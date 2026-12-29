@@ -600,3 +600,30 @@
     }
   }
 }
+/* ===== 详情页整页状态（loading / error / 文章不存在） ===== */
+.essay-detail-state {
+  width: 100%;
+  min-height: 100%;
+  padding: 60px 16px 0;   /* 顶部为固定导航条留位 */
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 详情页里加载/错误面板的尺寸：要调大小改这里 */
+.essay-detail-state .status-panel {
+  min-height: 500px;
+  padding: 72px 16px;
+  gap: 16px;
+}
+.essay-detail-state .status-panel__message { font-size: 17px; }
+.essay-detail-state .status-panel__icon { width: 56px; height: 56px; font-size: 26px; }
+.essay-detail-state .status-panel__retry { padding: 10px 28px; font-size: 14px; }
+
+/* 评论区里的状态面板：评论区较矮，收紧一点 */
+.comments-list .status-panel {
+  min-height: 160px;
+  padding: 24px 12px;
+  gap: 10px;
+}

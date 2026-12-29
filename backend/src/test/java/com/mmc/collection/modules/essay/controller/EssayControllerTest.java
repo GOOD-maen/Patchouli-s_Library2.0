@@ -2,6 +2,8 @@ package com.mmc.collection.modules.essay.controller;
 
 import com.mmc.collection.common.storage.FileStorageService;
 import com.mmc.collection.common.storage.StorageScope;
+import com.mmc.collection.modules.comment.dao.CommentDAO;
+import com.mmc.collection.modules.essay.dao.association.UserEssayLikeDAO;
 import com.mmc.collection.modules.essay.entity.EssayDO;
 import com.mmc.collection.modules.essay.service.EssayService;
 import com.mmc.collection.modules.essay.service.association.UserEssayService;
@@ -29,7 +31,9 @@ class EssayControllerTest {
                 essayService,
                 mock(UserDAO.class),
                 mock(UserEssayService.class),
-                storageService
+                storageService,
+                mock(UserEssayLikeDAO.class),
+                mock(CommentDAO.class)
         );
     }
 

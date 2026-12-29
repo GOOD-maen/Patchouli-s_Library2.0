@@ -21,7 +21,7 @@ const DEFAULT_VIDEO = snowVideo;
  * 4. 尊重系统「减少动效」设置；小屏直接不加载视频
  */
 const MOUNT_DELAY_MS = 800;
-const MIN_WIDTH_FOR_VIDEO = 1024;
+const MIN_WIDTH_FOR_VIDEO = 768;
 
 function AppBackground() {
   const location = useLocation();
