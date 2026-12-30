@@ -1,296 +1,680 @@
-﻿.AuthMainPage{
-    position: relative;
-    height: 100vh;
-    width: 100vw;
-    min-height: 100vh;
-    background: rgb(255, 255, 255);
+/* ============================================================
+   Auth：登录 / 注册 / 忘记密码
+   深色风格，和首页的夜色 + 蓝色强调色保持一致
+   ============================================================ */
 
-    .bottomFloor{
-        position: absolute;
-        z-index: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        .image{
-            background-image: url('../../assets/images/background/LoginBackground.jpg');
-            background-size: cover;
-            background-position: center;
-            background-repeat: no-repeat;
-            width: 45%;
-            height: 100%;
-            overflow: hidden;
-            position: relative;
-            .paster1 , .paster2 {
-                position: absolute;
-                height: 20px;
-                width: 180px;
-                background: linear-gradient(0deg, rgba(29, 27, 135, 0.7) ,rgba(33, 31, 123, 0.9), rgba(33, 31, 123, 0.9), rgba(29, 27, 163, 0.7) ); 
-                z-index: 3;
-            }
-
-            .paster1{
-                bottom: 50px;
-                left: -40px; 
-                transform: rotate(50deg);
-            }
-            .paster2{
-                bottom: 50px;
-                right: -40px; 
-                transform: rotate(310deg);
-            }
-        }
-        .blank{
-            width: 55%;
-            height: 100%;
-            background: rgb(227, 237, 252);
-            min-width: 800px;
-            display: flex;
-
-
-            .paper{
-                position: absolute;
-            }
-        }
-        
-
-    }
-    .contentBox{
-        z-index: 2;
-        width: 100%;
-        height: 100%;
-        position: relative;
-
-        .top{
-            width: 100%;
-            height: 60px;
-            background: rgb(234, 243, 255);
-            display: flex;
-            justify-content: space-between;
-
-            .left-content{
-                margin-top: -10px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-            }
-
-            .right-content{
-                display: flex;
-                height: 100%;
-                align-items: center;
-                justify-content: center;
-                width: 150px;
-                color: rgba(0, 0, 0, 0.8);
-                font-family:'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
-                .text{
-                    transition: all 0.2s ease;
-                    cursor: pointer;
-                }
-                .text:hover{
-                    color: rgba(13, 50, 255, 0.9);
-                    text-shadow: 0 0 4px rgba(26, 76, 255, 0.2);
-
-                }
-            }
-        }
-
-        .bottom{
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0);
-            display: flex;
-            .left{
-                width: 50%;
-            }
-            .right {
-                width: 50%;
-                min-width: 750px;
-                position: relative;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                .paper-stack {
+.AuthMainPage {
   position: relative;
-  width: 400px;
-  margin: 0 auto;
-  transition: transform 0.25s ease;
-}
-.paper-stack:hover {
-  transform: translateY(-5px);
-}
-
-.paper {
-  position: absolute;
-  top: 0;
-  left: 0;
+  min-height: 100vh;
   width: 100%;
-  height: 100%;
-  background: #fff;
-  border-radius: 24px;
-  box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
-  transition: transform 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0a1020;
+  color: #e5edf9;
+  font-family: 'Microsoft YaHei', 'PingFang SC', system-ui, sans-serif;
 }
-.paper-1 { transform: rotate(-4deg) translateY(-4px); z-index: 1; }
-.paper-2 { transform: rotate(2deg) translateY(-2px); z-index: 2; }
-.paper-3 { transform: rotate(0deg); z-index: 3; }
-.paper-stack:hover .paper-1 { transform: rotate(-6deg) translateY(-8px); }
-.paper-stack:hover .paper-2 { transform: rotate(4deg) translateY(-4px); }
 
-/* 表单容器 */
-.form-container {
+.AuthMainPage *,
+.AuthMainPage *::before,
+.AuthMainPage *::after {
+  box-sizing: border-box;
+}
+
+/* ---------- 背景：底层渐变 + 斜切面板 + 缓慢光晕（全部纯 CSS） ---------- */
+.auth-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 700px at 50% 0%, rgba(30, 58, 138, 0.22), transparent 65%),
+    linear-gradient(180deg, #060b16 0%, #0b1629 48%, #060b16 100%);
+}
+
+/* 斜切面板：skewX 得到斜边，border 就是那条分界线 */
+.auth-bg__panel {
+  position: absolute;
+  pointer-events: none;
+}
+
+.auth-bg__panel--left {
+  top: -18%;
+  left: -16%;
+  width: 57%;
+  height: 136%;
+  transform: skewX(-16deg);
+  transform-origin: top left;
+  background: linear-gradient(
+    165deg,
+    rgba(59, 130, 246, 0.2) 0%,
+    rgba(30, 64, 175, 0.07) 45%,
+    rgba(30, 64, 175, 0) 80%
+  );
+  border-right: 1px solid rgba(147, 197, 253, 0.3);
+  box-shadow: 30px 0 70px rgba(0, 0, 0, 0.35);
+}
+
+.auth-bg__panel--right {
+  top: -24%;
+  right: -14%;
+  width: 46%;
+  height: 140%;
+  transform: skewX(-16deg);
+  transform-origin: top right;
+  background: linear-gradient(
+    200deg,
+    rgba(8, 15, 30, 0) 0%,
+    rgba(4, 9, 20, 0.75) 55%,
+    rgba(2, 6, 16, 0.95) 100%
+  );
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: -34px 0 80px rgba(0, 0, 0, 0.32);
+}
+
+/* 缓慢漂移的柔光（只动 transform / opacity，走合成层，不触发重排） */
+.auth-bg__glow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.auth-bg__glow--one {
+  top: -160px;
+  left: -140px;
+  width: 720px;
+  height: 720px;
+  background: radial-gradient(
+    circle,
+    rgba(59, 130, 246, 0.3) 0%,
+    rgba(59, 130, 246, 0.08) 45%,
+    transparent 70%
+  );
+  animation: auth-glow-one 5s ease-in-out infinite alternate;
+}
+
+.auth-bg__glow--two {
+  right: -200px;
+  bottom: -280px;
+  width: 860px;
+  height: 860px;
+  background: radial-gradient(
+    circle,
+    rgba(129, 140, 248, 0.22) 0%,
+    rgba(99, 102, 241, 0.06) 45%,
+    transparent 70%
+  );
+  animation: auth-glow-two 12s ease-in-out infinite alternate;
+}
+
+@keyframes auth-glow-one {
+  from { transform: translate3d(-90px, -50px, 0) scale(0.9); opacity: 0.4; }
+  to { transform: translate3d(100px, 150px, 0) scale(1.15); opacity: 1; }
+}
+
+@keyframes auth-glow-two {
+  from { transform: translate3d(60px, 40px, 0) scale(0.95); opacity: 0.45; }
+  to { transform: translate3d(-70px, -60px, 0) scale(1.12); opacity: 1; }
+}
+
+/* 缓慢扫过的斜向光束：一次约 12 秒，中间最亮、两端淡出 */
+.auth-bg__sweep {
+  position: absolute;
+  top: -30%;
+  left: 0;
+  width: 34%;
+  height: 160%;
+  pointer-events: none;
+  transform: translate3d(-45vw, 0, 0) skewX(-16deg);
+  background: linear-gradient(
+    90deg,
+    rgba(147, 197, 253, 0) 0%,
+    rgba(147, 197, 253, 0.05) 32%,
+    rgba(147, 197, 253, 0.14) 50%,
+    rgba(147, 197, 253, 0.05) 68%,
+    rgba(147, 197, 253, 0) 100%
+  );
+  opacity: 0;
+  animation: auth-sweep 16s ease-in-out infinite;
+}
+
+@keyframes auth-sweep {
+  0% { transform: translate3d(-45vw, 0, 0) skewX(-16deg); opacity: 0; }
+  18% { opacity: 0.85; }
+  70% { opacity: 0.85; }
+  100% { transform: translate3d(125vw, 0, 0) skewX(-16deg); opacity: 0; }
+}
+
+/* 两条细斜线，强调“斜切”的层次 */
+.auth-bg__line {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 1px;
+  transform: rotate(17deg);
+  transform-origin: center;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(147, 197, 253, 0) 8%,
+    rgba(147, 197, 253, 0.34) 42%,
+    rgba(147, 197, 253, 0.08) 72%,
+    transparent 100%
+  );
+  opacity: 0.8;
+}
+
+.auth-bg__line--one {
+  top: 27%;
+  animation: auth-line-breathe 6s ease-in-out infinite alternate;
+}
+.auth-bg__line--two { top: 78%; opacity: 0.45; }
+
+@keyframes auth-line-breathe {
+  from { opacity: 0.35; }
+  to { opacity: 0.95; }
+}
+
+/* ---------- 顶栏 ---------- */
+.auth-top {
   position: relative;
-  z-index: 10;
-  background: rgba(255,255,255,0.96);
-  border-radius: 24px;
-  padding: 28px 24px;
-  backdrop-filter: blur(2px);
+  z-index: 2;
+  flex-shrink: 0;
+  height: 76px;
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
-            }
-        }
-    }
 
+.auth-back {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
 
-/* 表单内部通用样式 */
+.auth-back:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Loge 组件自带 .special-loge { width: 100% }，在顶栏的 flex 里会被拉满，
+   且内联 transform: scaleX(0.7) 把字压扁。这里把框限定回内容宽度，并去掉压扁。 */
+.auth-top .special-loge {
+  width: auto;
+  margin-top: 0 !important;
+  transform: none !important;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+
+/* ---------- 主区：左品牌 + 右卡片 ---------- */
+.auth-main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 96px;
+  padding: 24px 24px 72px;
+}
+
+.auth-brand {
+  max-width: 420px;
+  min-width: 0;
+}
+
+.auth-brand__en {
+  margin: 0 0 14px;
+  font-family: 'connectionEnglish', Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: rgba(147, 197, 253, 0.85);
+}
+
+.auth-brand__title {
+  margin: 0;
+  font-size: clamp(36px, 4vw, 52px);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: #f8fafc;
+}
+
+.auth-brand__desc {
+  margin: 22px 0 0;
+  font-size: 15px;
+  letter-spacing: 4px;
+  color: rgba(255, 255, 255, 0.48);
+}
+
+/* ---------- 表单卡片 ---------- */
+.auth-card {
+  position: relative;
+  flex-shrink: 0;
+  width: 420px;
+  max-width: 100%;
+  padding: 36px 32px 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(10, 16, 28, 0.72);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+/* 标题 */
 .form-title {
-  font-size: 1.8rem;
+  margin: 0 0 22px;
+  font-size: 24px;
   font-weight: 600;
-  text-align: center;
-  margin-bottom: 24px;
-  color: #111827;
+  letter-spacing: 2px;
+  color: #f8fafc;
+}
 
-  
-  .error-banner {
-    background-color: #fee2e2;
-    color: #dc2626;
-    padding: 8px 12px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    text-align: center;
-  }
+/* 登录失败等整体错误提示（原来被嵌套写进 .form-title，导致没有样式） */
+.error-banner {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
 }
+
+/* ---------- 输入项 ---------- */
 .input-group {
-  margin-bottom: 20px;
   position: relative;
+  margin-bottom: 20px;
 }
+
 .input-group input {
   width: 100%;
-  padding: 12px 12px;
-  border: 1px solid #ccc;
-  border-radius: 40px;
+  height: 44px;
+  padding: 0 14px;
   font-size: 14px;
-  background: white;
+  color: #e8eefc;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
 }
-.input-group input.error { border-color: #E04848; }
-.error-msg {
-  color: #E04848;
-  font-size: 12px;
-  position: absolute;
-  bottom: -18px;
-  left: 12px;
+
+.input-group input::placeholder {
+  color: rgba(255, 255, 255, 0.36);
 }
-.password-group {
-  position: relative;
+
+.input-group input:hover {
+  border-color: rgba(255, 255, 255, 0.24);
 }
+
+.input-group input:focus {
+  border-color: rgba(96, 165, 250, 0.9);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+/* 浏览器自动填充时会把输入框刷成白底黑字，这里用内阴影盖回深色 */
+.input-group input:-webkit-autofill,
+.input-group input:-webkit-autofill:hover,
+.input-group input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #e8eefc;
+  -webkit-box-shadow: 0 0 0 1000px #17233a inset;
+  box-shadow: 0 0 0 1000px #17233a inset;
+  caret-color: #e8eefc;
+  transition: background-color 9999s ease-out;
+}
+
+.input-group input.error {
+  border-color: #f87171;
+}
+
+/* 给密码框右侧的眼睛按钮留位置 */
+.password-group input {
+  padding-right: 44px;
+}
+
 .eye-btn {
   position: absolute;
-  right: 12px;
   top: 50%;
+  right: 6px;
   transform: translateY(-50%);
-  background: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: none;
+  border-radius: 8px;
+  background: none;
+  color: rgba(255, 255, 255, 0.55);
   cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease;
 }
+
+.eye-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.error-msg {
+  position: absolute;
+  left: 4px;
+  bottom: -17px;
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* ---------- 记住我 / 忘记密码 ---------- */
 .remember-forgot {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  font-size: 13px;
   margin-bottom: 20px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.65);
 }
+
+.remember-forgot label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.remember-forgot input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: #3b82f6;
+  cursor: pointer;
+}
+
 .link-btn {
   background: none;
   border: none;
-  color: #3b82f6;
-  cursor: pointer;
+  padding: 0;
+  color: #93c5fd;
   font-size: inherit;
-}
-.link-btn:hover { text-decoration: underline; }
-.submit-btn {
-  width: 100%;
-  padding: 10px;
-  background: linear-gradient(135deg, #3b82f6, #2563eb);
-  border: none;
-  border-radius: 40px;
-  color: white;
-  font-weight: bold;
   cursor: pointer;
-  transition: all 0.2s;
-}
-.submit-btn:active { transform: scale(0.98); }
-.submit-btn:disabled { opacity: 0.7; cursor: not-allowed; }
-.extra-link {
-  text-align: center;
-  margin-top: 20px;
-  font-size: 13px;
+  transition: color 0.2s ease;
 }
 
-/* 验证码组布局 */
-.verification-group {
-  display: flex;
-  gap: 10px;
-  align-items: center;
+.link-btn:hover {
+  color: #bfdbfe;
+  text-decoration: underline;
 }
-.verification-group input {
-  flex: 1;
-}
-.send-code-btn {
-  background-color: #07f3b4;
+
+/* ---------- 提交按钮 ---------- */
+.submit-btn {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
   border: none;
-  border-radius: 20px;
-  padding: 8px 12px;
-  font-family: 'squareChinese';
-  font-size: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 2px;
   cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+  transition: filter 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
 }
-.send-code-btn:active {
-  transform: scale(0.96);
+
+.submit-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
-.send-code-btn:disabled {
-  opacity: 0.5;
+
+.submit-btn:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.submit-btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
-/* 抖动动画 */
+.extra-link {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.58);
 }
+
+/* ---------- 验证码 ---------- */
+.verification-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.verification-group input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.send-code-btn {
+  flex-shrink: 0;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(96, 165, 250, 0.42);
+  background: rgba(59, 130, 246, 0.16);
+  color: #bfdbfe;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.send-code-btn:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.28);
+}
+
+.send-code-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- 抖动动画 ---------- */
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
   10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
   20%, 40%, 60%, 80% { transform: translateX(4px); }
 }
+
 .shake {
   animation: shake 0.4s ease-in-out;
 }
 
+/* ---------- 响应式：窄屏隐藏品牌区，只留卡片 ---------- */
+@media (max-width: 900px) {
+  .auth-brand {
+    display: none;
+  }
 
-/*阴影复用*/
+  .auth-main {
+    padding: 12px 20px 48px;
+  }
+
+  .auth-top {
+    height: 68px;
+    padding: 0 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 28px 20px 24px;
+    border-radius: 16px;
+  }
+
+  .auth-main {
+    padding: 8px 14px 36px;
+  }
+
+  .auth-top .special-loge {
+    font-size: 17px;
+  }
+
+  .auth-back {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+
+/* 减少动态效果的系统设置下，关掉抖动与过渡 */
+@media (prefers-reduced-motion: reduce) {
+  .shake {
+    animation: none;
+  }
+
+  .auth-bg__glow,
+  .auth-bg__sweep,
+  .auth-bg__line {
+    animation: none;
+  }
+
+  .AuthMainPage * {
+    transition: none !important;
+  }
+}
+
+/* 阴影复用（历史遗留，保留给可能引用到它的页面） */
 .classic_shadow {
   box-shadow: 2px 4px 10px 0px rgba(0, 0, 0, 0.1), 0 -2px 10px 8px rgba(0, 0, 0, 0.06);
 }
 
 .little_shadow {
-  box-shadow: 2px 3px 0 1px rgba(0, 0, 0, 0.2),2px -5px 5px 0px rgba(0, 0, 0, 0.1), 0 -2px 5px 0px rgba(0, 0, 0, 0.06);
+  box-shadow: 2px 3px 0 1px rgba(0, 0, 0, 0.2), 2px -5px 5px 0px rgba(0, 0, 0, 0.1), 0 -2px 5px 0px rgba(0, 0, 0, 0.06);
 }
 
 .top_shadow {
   box-shadow: 0 -8px 6px -1px rgba(0, 0, 0, 0.1), 0 -2px 4px -1px rgba(0, 0, 0, 0.06);
 }
+
 .bottom_shadow {
   box-shadow: 0 4px 10px 5px rgba(57, 57, 57, 0.2), 0 2px 8px -1px rgba(0, 0, 0, 0.1);
 }
+
 .inset_shadow {
   box-shadow: inset 2px 4px 15px 10px rgba(0, 0, 0, 0.4), inset 0 -2px 15px 12px rgba(0, 0, 0, 0.1);
 }
 
-/*阴影复用(ED)*/
+/* ---------- 品牌区：图片轮播（AuthShowcase） ---------- */
+.auth-showcase {
+  width: 100%;
+  margin-top: 30px;
+}
+
+.auth-showcase__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.auth-showcase__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+  user-select: none;
+}
+
+.auth-showcase__img.is-active {
+  opacity: 1;
+}
+
+.auth-showcase__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 58%, rgba(5, 8, 16, 0.55) 100%);
+}
+
+.auth-showcase__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  margin-top: 12px;
+}
+
+.auth-showcase__caption {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.72);
+  animation: auth-caption-in 0.5s ease;
+}
+
+@keyframes auth-caption-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-showcase__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.auth-showcase__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease, border-radius 0.25s ease;
+}
+
+.auth-showcase__dot:hover {
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.auth-showcase__dot.is-active {
+  width: 20px;
+  border-radius: 5px;
+  background: #60a5fa;
+}
+
+@media (max-width: 900px) {
+  .auth-showcase {
+    display: none;   /* 品牌区一起隐藏时，轮播也不显示 */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-showcase__img {
+    transition: none;
+  }
+
+  .auth-showcase__caption {
+    animation: none;
+  }
+}
