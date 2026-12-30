@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import { getFullImageUrl } from '../../utils/imageUtils';
-import { BASE_URL } from '../../utils/request';
+import { BASE_URL, authFetch } from '../../utils/request';
 import { Calendar, Eye, Heart,  Star, BookOpen, ThumbsUp } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -26,6 +26,10 @@ interface EssayDetail {
   updatedAt: string;
   views: number;
   likes: number;
+  /** 收藏总数 */
+  collectCount?: number;
+  /** 当前登录用户是否已收藏 */
+  collected?: boolean;
   authorId: number;
   author?: { id: number; username: string; avatar: string };
 }
@@ -52,6 +56,8 @@ function EssayDetailPage() {
   const [viewsCount, setViewsCount] = useState(0);
   const [likesCount, setLikesCount] = useState(0);
   const [isLiked, setIsLiked] = useState(false);
+  const [collectCount, setCollectCount] = useState(0);
+  const [isCollected, setIsCollected] = useState(false);
 
   // 文章主体：loading / error / success 由 useRequest 统一管理
   const {
@@ -61,7 +67,8 @@ function EssayDetailPage() {
     retry: retryEssay,
   } = useRequest<EssayDetail>(
     async (signal) => {
-      const res = await fetch(`${BASE_URL}/api/essay/${id}`, { signal });
+      // 用 authFetch：登录后详情才返回 collected 是否已收藏
+      const res = await authFetch(`/api/essay/${id}`, { signal });
       if (!res.ok) throw new HttpError(res.status, '获取文章失败');
       return res.json();
     },
@@ -152,11 +159,69 @@ function EssayDetailPage() {
     }
   };
 
-  // 文章数据到了之后，用接口值初始化浏览/点赞数
+  /** 收藏 / 取消收藏：乐观更新，失败回滚 */
+  const toggleCollect = async () => {
+    if (!token) {
+      showToast('请先登录才能收藏哦~', '(・_・;)');
+      return;
+    }
+    if (!essay) return;
+
+    const prevCollected = isCollected;
+    const prevCount = collectCount;
+    const nextCollected = !prevCollected;
+
+    setIsCollected(nextCollected);
+    setCollectCount(Math.max(0, prevCount + (nextCollected ? 1 : -1)));
+
+    try {
+      const res = await authFetch(`/api/essay/${essay.id}/collect`, { method: 'POST' });
+      if (!res.ok) throw new Error('收藏失败');
+      const data = await res.json();
+      setIsCollected(data.collected ?? nextCollected);
+      setCollectCount(data.collectCount ?? prevCount);
+    } catch {
+      setIsCollected(prevCollected);
+      setCollectCount(prevCount);
+      showToast('收藏失败，请稍后再试', '(・_・;)');
+    }
+  };
+
+  /** 关注 / 取消关注作者 */
+  const toggleFollow = async () => {
+    if (!token) {
+      showToast('请先登录才能关注哦~', '(・_・;)');
+      return;
+    }
+    if (!essay?.authorId) return;
+
+    const prevFollowed = authorInfo?.followed ?? false;
+    const nextFollowed = !prevFollowed;
+
+    setAuthorInfo((prev: any) => ({ ...(prev ?? {}), followed: nextFollowed }));
+
+    try {
+      const res = await authFetch(`/api/user/${essay.authorId}/follow`, { method: 'POST' });
+      if (!res.ok) throw new Error('关注失败');
+      const data = await res.json();
+      setAuthorInfo((prev: any) => ({
+        ...(prev ?? {}),
+        followed: data.following ?? nextFollowed,
+        followerCount: data.followerCount ?? prev?.followerCount,
+      }));
+    } catch {
+      setAuthorInfo((prev: any) => ({ ...(prev ?? {}), followed: prevFollowed }));
+      showToast('关注失败，请稍后再试', '(・_・;)');
+    }
+  };
+
+  // 文章数据到了之后，用接口值初始化浏览/点赞/收藏数
   useEffect(() => {
     if (!essay) return;
     setViewsCount(essay.views);
     setLikesCount(essay.likes);
+    setCollectCount(essay.collectCount ?? 0);
+    setIsCollected(essay.collected ?? false);
   }, [essay]);
 
   // 作者信息：失败不影响正文（沿用原来的「佚名」兜底）
@@ -165,7 +230,7 @@ function EssayDetailPage() {
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`${BASE_URL}/api/user/${essay.authorId}`, {
+        const res = await authFetch(`/api/user/${essay.authorId}`, {
           signal: controller.signal,
         });
         if (res.ok) setAuthorInfo(await res.json());
@@ -174,7 +239,7 @@ function EssayDetailPage() {
       }
     })();
     return () => controller.abort();
-  }, [essay?.authorId]);
+  }, [essay?.authorId, token]);
 
   // 点赞状态依赖登录态：拿到文章 id 后查一次，登录 / 退出后重新查
   useEffect(() => {
@@ -399,7 +464,13 @@ function EssayDetailPage() {
                   <div className="information">
                     <div className="name-buton">
                       <div className="name border-slate-400/30 border-1">{authorInfo?.username || '佚名'}</div>
-                      <button className="button">关注</button>
+                      <button
+                        className={`button${authorInfo?.followed ? ' is-following' : ''}`}
+                        onClick={toggleFollow}
+                        aria-pressed={!!authorInfo?.followed}
+                      >
+                        {authorInfo?.followed ? '已关注' : '关注'}
+                      </button>
                     </div>
                     <div className="uuid-age">
                       <div className="uuid">ID: {authorInfo?.uuid || '啊啊，很神秘呢。'}</div>
@@ -419,9 +490,15 @@ function EssayDetailPage() {
                     <ThumbsUp className="icon" size={20} fill={isLiked ? '#0062ff' : 'none'}  />
                     <span>{likesCount}</span>
                   </motion.div>
-                  <div className="stat-item">
-                    <Star size={20} /> <span>{comments.length}</span>
-                  </div>
+                  <motion.div
+                    className="stat-item collect-btn"
+                    whileTap={{ scale: 1.2 }}
+                    transition={{ type: 'spring', stiffness: 400, damping: 10 }}
+                    onClick={toggleCollect}
+                  >
+                    <Star size={20} fill={isCollected ? '#fbbf24' : 'none'} color={isCollected ? '#fbbf24' : undefined} />
+                    <span>{collectCount}</span>
+                  </motion.div>
                   <div className="stat-item ">
                     浏览量<BookOpen size={20} /><span>{viewsCount}</span>
                   </div>

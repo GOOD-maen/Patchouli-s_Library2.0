@@ -3,11 +3,13 @@ package com.mmc.collection.modules.essay.controller;
 import com.mmc.collection.common.storage.FileStorageService;
 import com.mmc.collection.common.storage.StorageScope;
 import com.mmc.collection.modules.comment.dao.CommentDAO;
+import com.mmc.collection.modules.essay.dao.association.UserEssayCollectDAO;
 import com.mmc.collection.modules.essay.dao.association.UserEssayLikeDAO;
 import com.mmc.collection.modules.essay.entity.EssayDO;
 import com.mmc.collection.modules.essay.service.EssayService;
 import com.mmc.collection.modules.essay.service.association.UserEssayService;
 import com.mmc.collection.modules.user.dao.UserDAO;
+import com.mmc.collection.modules.user.dao.UserFollowDAO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +35,9 @@ class EssayControllerTest {
                 mock(UserEssayService.class),
                 storageService,
                 mock(UserEssayLikeDAO.class),
-                mock(CommentDAO.class)
+                mock(UserEssayCollectDAO.class),
+                mock(CommentDAO.class),
+                mock(UserFollowDAO.class)
         );
     }
 

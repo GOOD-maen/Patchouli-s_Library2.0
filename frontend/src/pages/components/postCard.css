@@ -209,3 +209,20 @@
   background: rgba(16, 25, 42, 0.86);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
 }
+/* ===== 收藏 / 关注 状态（2026-12-30） ===== */
+.action-btn.is-collected {
+  color: #fbbf24;
+}
+.action-btn.is-collected:hover {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.12);
+}
+
+.follow-btn.is-following {
+  background: rgba(96, 165, 250, 0.18);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #bfdbfe;
+}
+.follow-btn.is-following:hover {
+  background: rgba(96, 165, 250, 0.28);
+}

@@ -32,4 +32,7 @@ public interface EssayService {
     Map<String, Object> toggleLike(String essayId, Long userId);
 
     Map<String, Object> getLikeStatus(String essayId, Long userId);
+
+    /** 收藏 / 取消收藏；返回 { collected, collectCount } */
+    Map<String, Object> toggleCollect(String essayId, Long userId);
 }

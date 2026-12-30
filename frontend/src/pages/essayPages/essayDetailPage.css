@@ -627,3 +627,17 @@
   padding: 24px 12px;
   gap: 10px;
 }
+/* ===== 收藏 / 关注状态（2026-12-30） ===== */
+.button.is-following {
+  color: #bfdbfe;
+  border-color: rgba(147, 197, 253, 0.65);
+  background: rgba(96, 165, 250, 0.16);
+}
+
+.stat-item.collect-btn {
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+.stat-item.collect-btn:hover {
+  color: #fbbf24;
+}

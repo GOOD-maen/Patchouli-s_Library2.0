@@ -4,8 +4,10 @@ import com.mmc.collection.common.storage.FileStorageService;
 import com.mmc.collection.common.storage.StorageScope;
 import com.mmc.collection.modules.essay.dao.EssayDAO;
 import com.mmc.collection.modules.essay.dao.association.UserEssayDAO;
+import com.mmc.collection.modules.essay.dao.association.UserEssayCollectDAO;
 import com.mmc.collection.modules.essay.dao.association.UserEssayLikeDAO;
 import com.mmc.collection.modules.essay.entity.EssayDO;
+import com.mmc.collection.modules.essay.entity.association.UserEssayCollectDO;
 import com.mmc.collection.modules.essay.entity.association.UserEssayDO;
 import com.mmc.collection.modules.essay.entity.association.UserEssayLikeDO;
 import com.mmc.collection.modules.essay.service.EssayService;
@@ -33,6 +35,7 @@ public class EssayServiceImpl implements EssayService {
     private final UserDAO userDAO;
     private final UserEssayDAO userEssayDAO;
     private final UserEssayLikeDAO userEssayLikeDAO;
+    private final UserEssayCollectDAO userEssayCollectDAO;
     private final FileStorageService fileStorageService;
 
     @Override
@@ -224,6 +227,28 @@ public class EssayServiceImpl implements EssayService {
         Map<String, Object> result = new HashMap<>();
         result.put("liked", liked);
         result.put("likes", essay.getLikes());
+        return result;
+    }
+
+    @Override
+    public Map<String, Object> toggleCollect(String essayId, Long userId) {
+        // 文章不存在时不要写出一条悬空的收藏记录
+        essayDAO.findById(essayId)
+                .orElseThrow(() -> new RuntimeException("文章不存在"));
+
+        boolean exists = userEssayCollectDAO.existsByUserIdAndEssayId(userId, essayId);
+        if (exists) {
+            userEssayCollectDAO.deleteByUserIdAndEssayId(userId, essayId);
+        } else {
+            UserEssayCollectDO collect = new UserEssayCollectDO();
+            collect.setUserId(userId);
+            collect.setEssayId(essayId);
+            userEssayCollectDAO.save(collect);
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("collected", !exists);
+        result.put("collectCount", userEssayCollectDAO.countByEssayId(essayId));
         return result;
     }
 }

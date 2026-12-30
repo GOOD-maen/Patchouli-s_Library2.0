@@ -4,7 +4,6 @@ import Calendar from '../components/calendar';
 import PostCard from '../components/postCard';
 import StatusPanel from '../components/StatusPanel';
 import { getFullImageUrl } from '../../utils/imageUtils';
-import { BASE_URL } from '../../utils/request';
 import { authFetch } from '../../utils/request';
 import { HttpError } from '../../utils/requestError';
 import { useRequest } from '../../hooks/useRequest';
@@ -40,6 +39,10 @@ interface Essay {
   likes: number;
   /** 当前登录用户是否已点赞 */
   liked?: boolean;
+  /** 当前登录用户是否已收藏 */
+  collected?: boolean;
+  /** 当前登录用户是否已关注作者 */
+  authorFollowed?: boolean;
   /** 评论总数 */
   commentCount?: number;
   author: {
@@ -86,7 +89,8 @@ function homeShowPage() {
   // 状态机：loading / success / error 由 useRequest 统一管理；空数据由 success + length 推出
   const { status, data, error, retry, setData } = useRequest<Essay[]>(
     async (signal) => {
-      const res = await fetch(`${BASE_URL}/api/essay`, { signal });
+      // 用 authFetch：登录后列表才能拿到 collected / authorFollowed 等"我"的状态
+      const res = await authFetch('/api/essay', { signal });
       if (!res.ok) throw new HttpError(res.status, '获取文章列表失败');
       return res.json();
     },
@@ -155,8 +159,69 @@ function homeShowPage() {
     }
   };
 
-  /** 收藏 / 关注：后端尚未实现，先给明确提示，避免成为死按钮 */
-  const notReady = (name: string) => showToast(`${name}功能开发中，敬请期待`, '🚧');
+  /** 收藏：乐观更新 + 失败回滚；未登录引导登录 */
+  const handleCollect = async (essay: Essay) => {
+    if (!token) {
+      showToast('登录后才能收藏哦~', '(・_・;)');
+      navigate('/auth/login');
+      return;
+    }
+
+    const nextCollected = !(essay.collected ?? false);
+    const apply = (value: boolean) =>
+      setData((prev) =>
+        (prev ?? []).map((item) =>
+          item.id === essay.id ? { ...item, collected: value } : item
+        )
+      );
+
+    apply(nextCollected);
+    try {
+      const res = await authFetch(`/api/essay/${essay.id}/collect`, { method: 'POST' });
+      if (!res.ok) throw new Error('收藏失败');
+      const data = await res.json();
+      apply(data.collected ?? nextCollected);
+    } catch (err: any) {
+      apply(essay.collected ?? false);
+      const message = err?.message?.includes('登录')
+        ? '登录已过期，请重新登录'
+        : '收藏失败，请稍后再试';
+      showToast(message, '(・_・;)');
+    }
+  };
+
+  /** 关注作者：成功后同一作者的所有卡片一起更新 */
+  const handleFollow = async (essay: Essay) => {
+    if (!token) {
+      showToast('登录后才能关注哦~', '(・_・;)');
+      navigate('/auth/login');
+      return;
+    }
+    const authorId = essay.author?.id;
+    if (!authorId) return;
+
+    const nextFollowed = !(essay.authorFollowed ?? false);
+    const apply = (value: boolean) =>
+      setData((prev) =>
+        (prev ?? []).map((item) =>
+          item.author?.id === authorId ? { ...item, authorFollowed: value } : item
+        )
+      );
+
+    apply(nextFollowed);
+    try {
+      const res = await authFetch(`/api/user/${authorId}/follow`, { method: 'POST' });
+      if (!res.ok) throw new Error('关注失败');
+      const data = await res.json();
+      apply(data.following ?? nextFollowed);
+    } catch (err: any) {
+      apply(essay.authorFollowed ?? false);
+      const message = err?.message?.includes('登录')
+        ? '登录已过期，请重新登录'
+        : '关注失败，请稍后再试';
+      showToast(message, '(・_・;)');
+    }
+  };
 
   // 从 Markdown 正文中提取图片链接
   const extractImages = (markdown: string): string[] => {
@@ -223,13 +288,15 @@ function homeShowPage() {
               images={images.map(img => getFullImageUrl(img))}
               likes={essay.likes ?? 0}
               liked={essay.liked ?? false}
+              collected={essay.collected ?? false}
+              followed={essay.authorFollowed ?? false}
               commentCount={essay.commentCount ?? 0}
               onDetailClick={() => navigate(`/essay/${essay.id}`)}
               onLike={() => handleLike(essay)}
               onComment={() => handleComment(essay)}
               onShare={() => handleShare(essay)}
-              onCollect={() => notReady('收藏')}
-              onFollow={() => notReady('关注')}
+              onCollect={() => handleCollect(essay)}
+              onFollow={() => handleFollow(essay)}
             />
           );
         })}

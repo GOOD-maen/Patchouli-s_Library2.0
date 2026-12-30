@@ -3,15 +3,19 @@ package com.mmc.collection.modules.essay.controller;
 import com.mmc.collection.common.storage.FileStorageService;
 import com.mmc.collection.common.storage.StorageScope;
 import com.mmc.collection.modules.comment.dao.CommentDAO;
+import com.mmc.collection.modules.essay.dao.association.UserEssayCollectDAO;
 import com.mmc.collection.modules.essay.dao.association.UserEssayLikeDAO;
 import com.mmc.collection.modules.essay.dto.response.EssayWithAuthorDTO;
 import com.mmc.collection.modules.essay.entity.EssayDO;
+import com.mmc.collection.modules.essay.entity.association.UserEssayCollectDO;
 import com.mmc.collection.modules.essay.entity.association.UserEssayDO;
 import com.mmc.collection.modules.essay.entity.association.UserEssayLikeDO;
 import com.mmc.collection.modules.essay.service.EssayService;
 import com.mmc.collection.modules.essay.service.association.UserEssayService;
 import com.mmc.collection.modules.user.dao.UserDAO;
+import com.mmc.collection.modules.user.dao.UserFollowDAO;
 import com.mmc.collection.modules.user.entity.UserDO;
+import com.mmc.collection.modules.user.entity.UserFollowDO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.BeanUtils;
 import org.springframework.http.MediaType;
@@ -38,7 +42,9 @@ public class EssayController {
     private final UserEssayService userEssayService;
     private final FileStorageService fileStorageService;
     private final UserEssayLikeDAO userEssayLikeDAO;
+    private final UserEssayCollectDAO userEssayCollectDAO;
     private final CommentDAO commentDAO;
+    private final UserFollowDAO userFollowDAO;
 
     /**
      * 获取所有文章
@@ -63,6 +69,20 @@ public class EssayController {
                     .map(UserEssayLikeDO::getEssayId)
                     .collect(Collectors.toSet());
 
+        // 批量查当前用户收藏了哪些文章（不是每篇查一次）
+        Set<String> collectedIds = (currentUserId == null || essayIds.isEmpty())
+                ? Set.of()
+                : userEssayCollectDAO.findByUserIdAndEssayIdIn(currentUserId, essayIds).stream()
+                    .map(UserEssayCollectDO::getEssayId)
+                    .collect(Collectors.toSet());
+
+        // 批量查当前用户关注了哪些作者 —— 只需查一次这个用户的全部关注
+        Set<Long> followedAuthorIds = currentUserId == null
+                ? Set.of()
+                : userFollowDAO.findByFollowerId(currentUserId).stream()
+                    .map(UserFollowDO::getFollowingId)
+                    .collect(Collectors.toSet());
+
         Map<String, Long> commentCounts = essayIds.isEmpty()
                 ? Map.of()
                 : commentDAO.countByTargetTypeAndTargetIdIn("essay", essayIds).stream()
@@ -75,6 +95,8 @@ public class EssayController {
                     EssayWithAuthorDTO dto = new EssayWithAuthorDTO();
                     BeanUtils.copyProperties(essay, dto);
                     dto.setLiked(likedIds.contains(essay.getId()));
+                    dto.setCollected(collectedIds.contains(essay.getId()));
+                    dto.setAuthorFollowed(false);
                     dto.setCommentCount(commentCounts.getOrDefault(essay.getId(), 0L));
 
                     Optional<UserEssayDO> authorAssoc = userEssayService.findAuthorByEssayId(essay.getId());
@@ -85,6 +107,7 @@ public class EssayController {
                         authorInfo.setUsername(author.getUsername());
                         authorInfo.setAvatar(author.getAvatar());
                         dto.setAuthor(authorInfo);
+                        dto.setAuthorFollowed(followedAuthorIds.contains(author.getId()));
                     }
                     return dto;
                 })
@@ -146,6 +169,10 @@ public class EssayController {
         result.put("authorId", authorId);
         result.put("views", essay.getViews());
         result.put("likes", essay.getLikes());
+        result.put("collectCount", userEssayCollectDAO.countByEssayId(id));
+        Long currentUserId = currentUserIdOrNull();
+        result.put("collected", currentUserId != null
+                && userEssayCollectDAO.existsByUserIdAndEssayId(currentUserId, id));
         result.put("createdAt", essay.getCreatedAt());
         result.put("updatedAt", essay.getUpdatedAt());
         return ResponseEntity.ok(result);
@@ -222,6 +249,19 @@ public class EssayController {
         UserDO currentUser = userDAO.findByUuid(uuid)
                 .orElseThrow(() -> new RuntimeException("用户不存在"));
         Map<String, Object> result = essayService.toggleLike(id, currentUser.getId());
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/{id}/collect")
+    public ResponseEntity<?> toggleCollect(@PathVariable String id) {
+        String uuid = SecurityContextHolder.getContext().getAuthentication().getName();
+        if (uuid == null || "anonymousUser".equals(uuid)) {
+            return ResponseEntity.status(401).body("未登录");
+        }
+
+        UserDO currentUser = userDAO.findByUuid(uuid)
+                .orElseThrow(() -> new RuntimeException("用户不存在"));
+        Map<String, Object> result = essayService.toggleCollect(id, currentUser.getId());
         return ResponseEntity.ok(result);
     }
 

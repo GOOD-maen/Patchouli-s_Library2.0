@@ -13,6 +13,8 @@ interface PostCardProps {
   images?: string[];         // 正文中的图片列表（后端解析返回）
   likes?: number;            // 点赞数
   liked?: boolean;           // 当前用户是否已点赞
+  collected?: boolean;       // 当前用户是否已收藏
+  followed?: boolean;        // 当前用户是否已关注作者
   commentCount?: number;     // 评论数
   onDetailClick?: () => void;
   onLike?: () => void;
@@ -37,6 +39,8 @@ function PostCard({
   images = [],
   likes = 0,
   liked = false,
+  collected = false,
+  followed = false,
   commentCount = 0,
   onDetailClick,
   onLike,
@@ -74,10 +78,12 @@ function PostCard({
           <span className="publish-time">{author.publishTime}</span>
         </div>
         <button
-          className="follow-btn"
+          className={`follow-btn${followed ? ' is-following' : ''}`}
           onClick={(e) => { stop(e); onFollow?.(); }}
+          aria-pressed={followed}
+          title={followed ? '取消关注' : '关注作者'}
         >
-          关注
+          {followed ? '已关注' : '关注'}
         </button>
       </div>
 
@@ -120,9 +126,14 @@ function PostCard({
           <span>{commentCount > 0 ? formatCount(commentCount) : '评论'}</span>
         </button>
 
-        <button className="action-btn" onClick={onCollect} title="收藏（开发中）">
-          <Star size={18} />
-          <span>收藏</span>
+        <button
+          className={`action-btn${collected ? ' is-collected' : ''}`}
+          onClick={onCollect}
+          aria-pressed={collected}
+          title={collected ? '取消收藏' : '收藏'}
+        >
+          <Star size={18} fill={collected ? 'currentColor' : 'none'} />
+          <span>{collected ? '已收藏' : '收藏'}</span>
         </button>
 
         <button className="action-btn" onClick={onShare} title="复制链接">

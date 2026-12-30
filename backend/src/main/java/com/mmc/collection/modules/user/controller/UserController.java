@@ -2,6 +2,7 @@ package com.mmc.collection.modules.user.controller;
 
 import com.mmc.collection.modules.essay.service.association.UserEssayService;
 import com.mmc.collection.modules.user.dao.UserDAO;
+import com.mmc.collection.modules.user.dao.UserFollowDAO;
 import com.mmc.collection.modules.user.dto.RegisterDTO;
 import com.mmc.collection.modules.user.dto.LoginDTO;
 import com.mmc.collection.modules.user.dto.UserDTO;
@@ -36,6 +37,9 @@ public class UserController {
 
     @Autowired
     private UserDAO userDAO;
+
+    @Autowired
+    private UserFollowDAO userFollowDAO;
 
     /**
      * 用户注册
@@ -123,6 +127,13 @@ public class UserController {
         // 站龄（天数）
         long days = ChronoUnit.DAYS.between(user.getCreatedAt().toLocalDate(), LocalDate.now());
         result.put("accountAge", days);
+
+        // 关注相关：粉丝数 / 关注数 / 当前登录用户是否已关注此人
+        result.put("followerCount", userFollowDAO.countByFollowingId(user.getId()));
+        result.put("followingCount", userFollowDAO.countByFollowerId(user.getId()));
+        Long currentUserId = currentUserIdOrNull();
+        result.put("followed", currentUserId != null
+                && userFollowDAO.existsByFollowerIdAndFollowingId(currentUserId, user.getId()));
 
         return ResponseEntity.ok(result);
     }
@@ -248,6 +259,23 @@ public class UserController {
             response.put("success", false);
             response.put("message", e.getMessage());
             return response;
+        }
+    }
+
+    /** 从 SecurityContext 取当前用户的数据库 id；未登录返回 null */
+    private Long currentUserIdOrNull() {
+        try {
+            var authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null) {
+                return null;
+            }
+            String uuid = authentication.getName();
+            if (uuid == null || "anonymousUser".equals(uuid)) {
+                return null;
+            }
+            return userDAO.findByUuid(uuid).map(UserDO::getId).orElse(null);
+        } catch (Exception e) {
+            return null;
         }
     }
 }
