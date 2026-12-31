@@ -103,11 +103,22 @@ public class ChatController {
         return result;
     }
 
-    /** 经过 Nginx 反向代理后，getRemoteAddr() 是 127.0.0.1，真实 IP 在 X-Forwarded-For 里 */
+    /**
+     * 经过 Nginx 反向代理后，getRemoteAddr() 是 127.0.0.1，真实 IP 在 X-Forwarded-For 里。
+     *
+     * Nginx 的 $proxy_add_x_forwarded_for 会把真实对端 IP 追加到客户端自带的链的末尾，
+     * 所以最左边可以伪造；单层 Nginx 应取最后一个非空值。
+     */
     private String resolveClientIp(HttpServletRequest request) {
         String forwarded = request.getHeader("X-Forwarded-For");
         if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+            String[] parts = forwarded.split(",");
+            for (int i = parts.length - 1; i >= 0; i--) {
+                String candidate = parts[i].trim();
+                if (!candidate.isEmpty()) {
+                    return candidate;
+                }
+            }
         }
         return request.getRemoteAddr();
     }
